@@ -1,17 +1,26 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <project name="Build Extensions Supports">
 
+	<taskdef resource="net/sf/antcontrib/antlib.xml">
+	  <classpath>
+	    <pathelement location="C:/Users/Stefan/.p2/pool/plugins/ant-contrib-1.0b3-bin/ant-contrib/ant-contrib-1.0b3.jar"/>
+	  </classpath>
+	</taskdef>
+	
+
+	<property name="projectname"	value="FskEncoder-Extensions"/>
+	<property name="main.line"			value="1" />
+
 	<property name="ext.dir.projectRoot"	value="H:/GitRepository/FskEncoder-Extensions/FskEncoder-Extensions" />
 	<property name="dir.dist"				value="H:/GitSandbox/FskEncoder/dist" />
 
 	<property name="ext.dir.classesRoot"	value="${ext.dir.projectRoot}/target/classes"/>
+	<property name="app.dir.sourceRoot"		value="${ext.dir.projectRoot}/src"/>
 	<property name="ext.dir.mavenRepo"		value="C:/Users/Stefan/.m2/repository" />
 	<property name="ext.dir.defaultsRepo"	value="${ext.dir.projectRoot}/defaults" />
 	<property name="ext.dir.extensions"		value="${dir.dist}/extensions" />
 
-	<property name="main.line"			value="1" />
 
-	   <property name="projectname"	value="FskEncoder-Extensions"/>
 	
 	<macrodef name="replaceLibrary" >
 		
@@ -68,6 +77,7 @@
 		<attribute name="timestamp" />
 		
 		<sequential>
+			
 			<propertyregex property="lineNbr"	input="@{version}" regexp="^([^\.]+)\."					select="\1" />
 			<propertyregex property="streamNbr"	input="@{version}" regexp="^[^\.]+\.([^\.]+)\."			select="\1" />
 			<propertyregex property="buildNbr"	input="@{version}" regexp="^[^\.]+\.[^\.]+\.([^\.]+)$"	select="\1" />

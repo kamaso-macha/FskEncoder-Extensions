@@ -1,20 +1,18 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<project default="build all" name="Z80TrainerExtension">
+<project default="build all" name="Z80TrainerMonitorExtension">
 
 	<include file="../ExtensionsBuildSupport.xml" />
 	
-	<property name="targetName" 		value="${ant.project.name}" />
-	
+	<property name="targetName" 			value="${ant.project.name}" />
+	<property name="stream" 				value="1"/>
+		
 	<property name="ext.dir.scriptsRepo"	value="${ext.dir.defaultsRepo}/${targetName}/scripts" />
 	<property name="ext.dir.configRepo"		value="${ext.dir.defaultsRepo}/${targetName}" />
-
-	<property name="stream" value="0"/>
-	
-	<property name="version" value="${main.line}.${stream}"/>
 
 	<buildnumber file="${ext.dir.defaultsRepo}/${targetName}/build.number"/>
 	<property name="build" value="${build.number}" />
 	
+	<property name="version" value="${main.line}.${stream}"/>
 	<property name="release" value ="${version}.${build}" />
 	
 	
@@ -32,7 +30,7 @@
 
 	</target>
 		
-	<target name="Z80TrainerExtension">
+	<target name="Z80TrainerMonitorExtension">
 		
 		<mkManifest 
 			location="${ext.dir.defaultsRepo}/${targetName}" 
@@ -47,7 +45,8 @@
 		>
 		
 		<fileset dir="${ext.dir.classesRoot}" casesensitive="yes">
-			<include name="**/z80trainer/*"/>
+			<include name="**/z80trainer/*.class"/>
+			<include name="**/z80trainer/monitor/*"/>
 		</fileset>
 			
 		</jar>

@@ -43,7 +43,6 @@ import extension.encoder.FskBitEncoder;
 import extension.encoder.SilenceEncoder;
 import extension.encoder.WaveCycleEncoder;
 import extension.protocol.BackgroundTaskProtokol;
-import extension.protocol.Modulo256ChecksumCalculator;
 import extension.sound.FskAudioFormat;
 
 /**
@@ -62,59 +61,18 @@ import extension.sound.FskAudioFormat;
  * 
  * <p>
  * Description:<br>
- * Implements the Z80 TGrainer specific protocol required to convert a data buffer
+ * Implements the Z80 Trainer specific protocol required to convert a data buffer
  * into the correct sound samples that can be loaded into the target system. 
  * 
- * <blockquote><tt><pre>
-    Bit format
-    --------------------------------------------------------------------------------
-    
-    '0'   1 cycle   568,18Hz (1760µs)
-    '1'   1 cycle  1136,36Hz ( 880µs)
-
-    
-    Envelope (Byte format)
-    --------------------------------------------------------------------------------
-    
-      1 start bit '0'
-      8 data  bits, lsb first (b0 to b7)
-      3 stop  bit '1'
-    
-    
-    File format
-    --------------------------------------------------------------------------------
-    
-     1.    12'288   bit '1'   Lead sync                         ->  leadIn
-     
-     2.         1   bit '0'   Measurement                       ->  syncPatern
-     3.        16   bit '1'     for period length               +>
-        
-     4.         1   envlp     Program number - high byte       ->  programNumber
-     5.         1   envlp     Program number - low byte        +>
-              
-     6.         1   envlp     Start address - high byte         ->  startAddress
-     7.         1   envlp     Start address - low byte          +>
-     8.         1   envlp     Start address checksum            +>
-              
-     6.         1   envlp     Data block length - high byte     ->  dataBlockLength
-     7.         1   envlp     Data block length - low byte      +>
-     8.         1   envlp     Data block length checksum        +>
-        
-     9.        16   bit '1'   Idle time for chksum calculation  ->  idleTime
-        
-    10.         n   envlp     Data block                        ->  dataBlock
-    
-    11.         1   envlp     Data block checksum               +>
-
- * </pre></tt></blockquote>
- * <p>
+ * Provides the common functionality for both versions: TermIOS and Monitor.
+ * 
  * @author Stefan
  *
  */
 
-public class Z80TrainerProtocol extends BackgroundTaskProtokol {
+public abstract class Z80TrainerProtocolBase extends BackgroundTaskProtokol {
 
-	private Logger logger = LogManager.getLogger(Z80TrainerProtocol.class.getName());
+	private Logger logger = LogManager.getLogger(Z80TrainerProtocolBase.class.getName());
 	
 	/**
 	 */
@@ -122,31 +80,26 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	/*
 	 * FSK and envelope parameter definition
 	 */
-	protected static final int F_LOW 					=    568;
-	protected static final int F_HIGH					=	1136;
+	protected final int F_LOW;
+	protected final int F_HIGH;
 	
 	protected static final int NBR_START_BITS			=	1;
-	protected static final BitValue START_BIT_VALUE	=	BitValue.LOW;
+	protected static final BitValue START_BIT_VALUE		=	BitValue.LOW;
 	
-	protected static final int NBR_STOP_BITS			=	3;
+	protected final int NBR_STOP_BITS;
 	protected static final BitValue STOP_BIT_VALUE		=	BitValue.HIGH;
 	
-	protected static final int SAMPLING_RATE			=	F_HIGH * 8;
+	protected final int SAMPLING_RATE;
 
 	/*
 	 * Structure of a complete file for upload
 	 */
-	protected static final int SILENCE_BLOCK				= 500;
+	protected static final int SILENCE_BLOCK		= 500;
 	
 	protected static final int LEAD_IN				= 12288;	// bits
 	
 	protected static final int MEASURE_0			= 1;		// bit
 	protected static final int MEASURE_1			= 16;		// bits
-	
-	protected static final int PRG_NBR				= 1;		// word
-	
-	protected static final int START_ADR			= 1;		// word
-	protected static final int START_ADR_CKS		= 1;		// byte
 	
 	protected static final int BLK_LEN				= 1;		// word
 	protected static final int BLK_LEN_CKS			= 1;		// byte
@@ -168,11 +121,20 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	/**
 	 * Constructor.
 	 */
-	public Z80TrainerProtocol() {
+	public Z80TrainerProtocolBase(Z80TrainerProtocolParameterDao aZ80TrainerProtocolParameterDao) {
 		
-		logger.trace("Z80Trainer()");
+		logger.trace("Z80Trainer(): aZ80TrainerProtocolParameterDao: {}", aZ80TrainerProtocolParameterDao);
+
+		if(aZ80TrainerProtocolParameterDao == null)	throw new IllegalArgumentException("aZ80TrainerProtocolParameterDao can't be null.");
 		
-		checksumCalculator	= new Modulo256ChecksumCalculator();
+		F_LOW	= aZ80TrainerProtocolParameterDao.F_LOW;
+		F_HIGH	= aZ80TrainerProtocolParameterDao.F_HIGH;
+		
+		SAMPLING_RATE	= F_HIGH * 8;
+		
+		NBR_STOP_BITS	= aZ80TrainerProtocolParameterDao.NBR_STOP_BITS;
+		
+		checksumCalculator	= aZ80TrainerProtocolParameterDao.checksumCalculator;
 		
 		SilenceEncoder silenceEncoder = new SilenceEncoder(SAMPLING_RATE);
 		WaveCycleEncoder waveCycleEncoder = new WaveCycleEncoder(SAMPLING_RATE);
@@ -184,8 +146,6 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 			.withStartBits(NBR_START_BITS, START_BIT_VALUE)
 			.withStopBits(NBR_STOP_BITS, STOP_BIT_VALUE)
 			;
-		
-		logger.trace("Z80Trainer(): checksumCalculator: {}", checksumCalculator);
 		
 	} // Z80Trainer()
 
@@ -238,22 +198,21 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	}
 
 	/**
-	 * Starts the translation of the given data buffer and returns the generated sound samples.
+	 * Starts the translation of the given data buffer by compiling common parts.
 	 * 
 	 * Translation is performed according to the defined protocol.
 	 * A sound sample buffer is filled with all protocol elements and data and then returned.
 	 * 
 	 */
-	@Override
-	public ByteBuffer compile(final ByteBuffer aDataBuffer) {
-		logger.trace("compile(): aDataBuffer = {}", aDataBuffer);
+	public boolean compileCommonStart(final ByteBuffer aDataBuffer) {
+		logger.trace("compileCommonStart(): aDataBuffer = {}", aDataBuffer);
 		
 		if(!haveProgramNbr) {
-			logger.trace("ERROR: aProgramNbr not set!");
+			logger.error("ERROR: aProgramNbr not set!");
 			throw new IllegalAccessError("aProgramNbr not set!");
 		}
 		if(!haveStartAdr) {
-			logger.trace("ERROR: aStartAdr not set!");
+			logger.error("ERROR: aStartAdr not set!");
 			throw new IllegalAccessError("aStartAdr not set!");
 		}
 		
@@ -264,53 +223,37 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 		calculateBufferSize(aDataBuffer);
 		encoder.setBufferSize(soundSampleBufferSize);
 		
-		try {
-
-			// TODO: Test coverage
-
-			silence();
-			progress(SILENCE_BLOCK);
-			if(!isRunning) return null;
-			
-			leadIn();
-			progress(LEAD_IN);
-			if(!isRunning) return null;
-			
-			syncPatern();
-			progress(MEASURE_0 + MEASURE_1);
-			if(!isRunning) return null;
-			
-			programNumber();
-			progress(PRG_NBR);
-			if(!isRunning) return null;
-			
-			startAddress();
-			progress(START_ADR + START_ADR_CKS);
-			if(!isRunning) return null;
-			
-			dataBlockLength(aDataBuffer);
-			progress(BLK_LEN + BLK_LEN_CKS);
-			if(!isRunning) return null;
-			
-			idleTime();
-			progress(CKS_IDLE_TIME);
-			if(!isRunning) return null;
-			
-			dataBlock(aDataBuffer);
-			progress(aDataBuffer.limit());
-			if(!isRunning) return null;
-			
-			silence();
-			progress(SILENCE_BLOCK);
-			
-		}
-		catch(IllegalAccessException e) {
-			logger.error("Unexpected exception caught:", e);
-		}
+		silence();
+		progress(SILENCE_BLOCK);
+		if(!isRunning) return false;
 		
-		return encoder.getSampleBuffer();
+		leadIn();
+		progress(LEAD_IN);
+		if(!isRunning) return false;
 		
-	} // compile()
+		syncPatern();
+		progress(MEASURE_0 + MEASURE_1);
+		if(!isRunning) return false;
+		
+		return true;
+		
+	} // compileCommonStart()
+	
+	
+	/**
+	 * Does some common encodings at the end of compilation.
+	 * 
+	 * Translation is performed according to the defined protocol.
+	 * A sound sample buffer is filled with all protocol elements and data and then returned.
+	 * 
+	 */
+	public void compileCommonEnd() {
+		logger.trace("compileCommonEnd()");
+		
+		silence();
+		progress(SILENCE_BLOCK);
+		
+	} // compileCommonEnd()
 	
 	
 	/*
@@ -323,40 +266,7 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	 * sound samples.
 	 * 
 	 */
-	protected void calculateBufferSize(final ByteBuffer aDataBuffer) {
-		logger.trace("calculateBufferSize(): aDataBuffer = {}", aDataBuffer);
-		
-		int sampleSize = encoder.getSampleSize();
-		int envelopeSize = 
-				(NBR_START_BITS * sampleSize) 
-			  + (8 * sampleSize) 
-			  + (NBR_STOP_BITS * sampleSize)
-			  ;
-		
-		/*
-		 * For a better readability a tabular form is used.
-		 */
-		soundSampleBufferSize
-			// item					mult	samples
-			= SILENCE_BLOCK				* 1		* (int)(SAMPLING_RATE * SILENCE_BLOCK / 1000) + 1	// samples
-			+ LEAD_IN				* 1		* sampleSize	// bits	
-			+ MEASURE_0				* 1		* sampleSize	// bits
-			+ MEASURE_1				* 1		* sampleSize	// bits
-			+ PRG_NBR				* 2		* envelopeSize	// word
-			+ START_ADR				* 2		* envelopeSize	// word
-			+ START_ADR_CKS			* 1		* envelopeSize	// bytes
-			+ BLK_LEN				* 2		* envelopeSize	// word
-			+ BLK_LEN_CKS			* 1		* envelopeSize	// bytes
-			+ CKS_IDLE_TIME			* 1		* sampleSize	// bits
-			+ aDataBuffer.limit()	* 1		* envelopeSize	// bytes
-			+ CK_SUM				* 1		* envelopeSize	// bytes
-			+ SILENCE_BLOCK				* 1		* (int)(SAMPLING_RATE * SILENCE_BLOCK / 1000) + 1	// samples
-			;
-		
-		logger.trace("soundSampleBufferSize = {}", soundSampleBufferSize);
-		
-	} //calculateBufferSize()	
-	
+	protected abstract void calculateBufferSize(final ByteBuffer aDataBuffer);	
 
 	/*
 	 * 
@@ -436,23 +346,8 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	} //silence()
 
 
-	protected void startAddress() throws IllegalAccessException {
-		logger.trace("startAddress()");
-		
-		byte loByte = (byte)(startAdr & 0x00FF);
-		byte hIbyte = (byte)((startAdr >> 8) & 0x00FF);
-		
-		checksumCalculator.clear();
-		checksumCalculator.sumUp(loByte);
-		checksumCalculator.sumUp(hIbyte);
-		
-		encoder.encodeWord(startAdr, true);
-
-		byte chkSum = (byte)checksumCalculator.getCheckSum();
-		encoder.encodeByte(chkSum, true);
-		
-	} //startAddress()
-
+	protected abstract void startAddress() throws IllegalAccessException;
+	
 
 	protected void syncPatern() {
 		logger.trace("syncPatern()");
@@ -471,11 +366,14 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	 */
 	@Override
 	public String toString() {
-		return "Z80TrainerProtocol [programNbr=" + programNbr + ", haveProgramNbr=" + haveProgramNbr + ", startAdr="
-				+ startAdr + ", haveStartAdr=" + haveStartAdr 
-				+ ", " + super.toString()
+		
+		return "Z80TrainerProtocolBase [F_LOW=" + F_LOW + ", F_HIGH=" + F_HIGH + ", NBR_STOP_BITS=" + NBR_STOP_BITS
+				+ ", SAMPLING_RATE=" + SAMPLING_RATE + ", programNbr=" + programNbr + ", haveProgramNbr="
+				+ haveProgramNbr + ", startAdr=" + startAdr + ", haveStartAdr=" + haveStartAdr + ", "
+				+ super.toString()
 				+ "]";
-	}
+		
+	}// toString()
 
 
 	/**
@@ -485,30 +383,6 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	 * The used audio format
 	 */
 	public FskAudioFormat getAudioFormat() { return new FskAudioFormat(SAMPLING_RATE); }
-
-
-	@Override
-	protected void setFullProgress(final int aBufferSize) {
-		logger.trace("setFullProgress()");
-		
-		fullProgress = 
-		// item					mult
-		  SILENCE_BLOCK			* 1
-		+ LEAD_IN				* 1	
-		+ MEASURE_0				* 1
-		+ MEASURE_1				* 1
-		+ PRG_NBR				* 2		// word
-		+ START_ADR				* 2		// word
-		+ START_ADR_CKS			* 1		// bytes
-		+ BLK_LEN				* 2		// word
-		+ BLK_LEN_CKS			* 1		// bytes
-		+ CKS_IDLE_TIME			* 1		// bits
-		+ aBufferSize			* 1		// bytes
-		+ CK_SUM				* 1		// bytes
-		+ SILENCE_BLOCK			* 1
-		;
-		
-	} // setFullProgress()
 
 
 } // class

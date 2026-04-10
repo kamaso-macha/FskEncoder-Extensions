@@ -1,8 +1,8 @@
 /**
  *
  * **********************************************************************
- * PROJECT       : FskEncoder
- * FILENAME      : Z80Extension.java
+ * PROJECT       : FskEncoder-Extensions
+ * FILENAME      : Z80TraineerParameterDao.java
  *
  * More information about this project can be found on Github
  * http://github.com/kamaso-macha/FskEncoder-Extensions
@@ -30,13 +30,7 @@
 
 package target.z80trainer;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
-import extension.control.StatusMessenger;
-import extension.factory.TargetSystemExtensionFactory;
-import extension.model.TargetSystemExtensionDao;
-
+import extension.protocol.ChecksumCalculator;
 
 /**
  * Responsibilities:<br>
@@ -56,24 +50,42 @@ import extension.model.TargetSystemExtensionDao;
  */
 
 // DOC
-// Created at 2024-05-13 09:56:40
+// Created at 2026-04-08 10:04:53
 
-public class Z80TrainerExtension implements TargetSystemExtensionFactory {
+public class Z80TrainerProtocolParameterDao {
 	
-	private Logger logger = LogManager.getLogger(Z80TrainerExtension.class.getName());
+	protected final int F_LOW;
+	protected final int F_HIGH;
+	
+	protected final int NBR_STOP_BITS;
+	
+	protected final ChecksumCalculator checksumCalculator;
 
 	
+	public Z80TrainerProtocolParameterDao(
+		final int aFlow, final int aFhigh, 
+		final int aNbrStopBits, 
+		final ChecksumCalculator aChecksumCalculator
+	) {
+		
+		if(aFlow <= 0 || aFhigh <= 0) 	throw new IllegalArgumentException("Invalid value(s) for aFlow and/or aFhigh.");
+		if(aChecksumCalculator == null)	throw new IllegalArgumentException("aChecksumCalculator can't be null.");
+		
+		F_LOW  = aFlow;
+		F_HIGH = aFhigh;
+		
+		NBR_STOP_BITS = aNbrStopBits;
+		
+		checksumCalculator = aChecksumCalculator;
+		
+	} // Z80TrainerParameterDao()
+
+
 	@Override
-	public TargetSystemExtensionDao getTargetSystemExtension(StatusMessenger aStatusMessenger) {
-		logger.trace("getTargetSystemExtension()");
-		
-		if(aStatusMessenger == null) throw new IllegalArgumentException("aStatusMessenger can't be null");
-		
-		Z80TrainerExtensionControl control = new Z80TrainerExtensionControl(aStatusMessenger);
-		
-		return new TargetSystemExtensionDao(control.getProtocol(), control.getGui(), control);
-		
-	} // getTargetSystemExtension()
-	
-	
+	public String toString() {
+		return "Z80TrainerProtocolParameterDao [F_LOW=" + F_LOW + ", F_HIGH=" + F_HIGH + ", NBR_STOP_BITS="
+				+ NBR_STOP_BITS + ", checksumCalculator=" + checksumCalculator + "]";
+	}
+
+
 } // ssalc

@@ -81,7 +81,7 @@ public class Journal implements Answer<Object> {
 	 */
 	public Journal(final int aBufferSize) {
 		
-		logger.info("EncodeAnswer(): aBufferSize = {}", aBufferSize);
+		logger.info("Journal(): aBufferSize = {}", aBufferSize);
 		bufferSize = aBufferSize;
 		sequence   = new Sequence();
 		

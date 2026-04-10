@@ -68,14 +68,14 @@ public class Z80TrainerExtensionGui extends ExtensionGui {
 
 	private Logger logger = LogManager.getLogger(Z80TrainerExtensionGui.class.getName());
 	
-	protected Z80TrainerExtensionControl targetExtensioController;
+	protected Z80TrainerExtensionControlBase targetExtensioController;
 
 	protected JLabel lblProgramNumber;
 	protected JTextField txtProgramNumber;
 	protected JLabel lblTarget;
 
 	
-	public Z80TrainerExtensionGui(Z80TrainerExtensionControl aTargetExtensioController) {
+	public Z80TrainerExtensionGui(Z80TrainerExtensionControlBase aTargetExtensioController) {
 		
 		logger.trace("Z80TrainerExtensionGui()");
 

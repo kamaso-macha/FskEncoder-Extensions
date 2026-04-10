@@ -68,33 +68,32 @@ import extension.view.gui.ExtensionGui;
 // DOC
 // Created at 2024-05-09 12:53:57
 
-public class Z80TrainerExtensionControl  extends TargetSystemExtensionControl implements ChangeListener, FocusListener {
+public abstract class Z80TrainerExtensionControlBase  extends TargetSystemExtensionControl implements ChangeListener, FocusListener {
 
-	private Logger logger = LogManager.getLogger(Z80TrainerExtensionControl.class.getName());
+	private Logger logger = LogManager.getLogger(Z80TrainerExtensionControlBase.class.getName());
 
 	protected final String DEFAULT_PROGRAM_NUMBER = "0x0001";
 	
 	private Z80TrainerExtensionGui gui;	// NOSONAR
 	
-	protected Z80TrainerProtocol protocol;
+	protected Z80TrainerProtocolBase protocol;
 	
 	
 	/**
 	 * @param aWorkFlowEngine
 	 */
-	public Z80TrainerExtensionControl(StatusMessenger aStatusMessenger) {
-		logger.trace("Z80TrainerExtensionControl(): StatusMessenger {}", aStatusMessenger);
+	public Z80TrainerExtensionControlBase(StatusMessenger aStatusMessenger) {
+		
+		logger.trace("Z80TrainerExtensionControlBase(): StatusMessenger {}", aStatusMessenger);
 		
 		if(aStatusMessenger == null) throw new IllegalArgumentException("aStatusMessenger can't be null");
 		
-		protocol = new Z80TrainerProtocol();
 		gui = new Z80TrainerExtensionGui(this);
 
 		/*
 		 * Default value
 		 */
 		gui.setTxtProgrammNumberText(DEFAULT_PROGRAM_NUMBER);
-		setProgramNumber();
 		
 	} // Z80TrainerExtensionControl()
 	
