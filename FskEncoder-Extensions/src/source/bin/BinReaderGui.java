@@ -94,7 +94,7 @@ public class BinReaderGui extends MemoryMapGui {
 	 */
 	protected JPanel createComponents() {
 
-		memoryBlock = memoryMap.get(0);
+		memoryBlock = memoryLayout.get(0);
 		
 		JLabel lblMemoryRegion = new JLabel("Region 1");
 		
@@ -168,7 +168,7 @@ public class BinReaderGui extends MemoryMapGui {
 		
 		JPanel candidate = new JPanel();
 		
-		if(memoryMap.size() > 0) {
+		if(memoryLayout.size() > 0) {
 			candidate = createComponents();
 			details.add(candidate);
 		}
@@ -181,7 +181,7 @@ public class BinReaderGui extends MemoryMapGui {
 	public JPanel createLayout(List<MemoryBlockDescription> aMemoryLayout) {
 		logger.trace("createLayout(): aMemoryLayout = {}", aMemoryLayout);
 		
-		memoryMap = aMemoryLayout;
+		memoryLayout = aMemoryLayout;
 		
 		JPanel memoryMapPanel = new JPanel();		
 		memoryMapPanel.setLayout(new MigLayout("wrap 1"));

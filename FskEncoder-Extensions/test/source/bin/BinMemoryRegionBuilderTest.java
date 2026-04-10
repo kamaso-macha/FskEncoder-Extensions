@@ -131,7 +131,7 @@ class BinMemoryRegionBuilderTest {
 	final void testBinMemoryRegionBuilder() {
 		LOGGER.info("testBinMemoryRegionBuilder()");
 		
-		assertTrue(false);
+		fail("Not implemented yet");
 
 	} // testBinMemoryRegionBuilder()
 

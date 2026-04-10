@@ -95,14 +95,14 @@ public class Ihx8ReaderGui extends MemoryMapGui {
 	 */
 	protected JPanel createComponents(final int aRegionIndex) {
 
-		MemoryBlockDescription memoryBlock = memoryMap.get(aRegionIndex);
+		MemoryBlockDescription memoryBlock = memoryLayout.get(aRegionIndex);
 		
 		JLabel lblMemoryRegion = new JLabel("Region " + (aRegionIndex + 1));
 		
 		JCheckBox cbxSelected = new JCheckBox();
 		cbxSelected.setName("cbxSelected_" + aRegionIndex);
 		if(aRegionIndex == 0
-		&& memoryMap.size() == 1) {
+		&& memoryLayout.size() == 1) {
 			cbxSelected.setEnabled(false);
 			cbxSelected.setSelected(true);
 		}
@@ -178,7 +178,7 @@ public class Ihx8ReaderGui extends MemoryMapGui {
 		
 		JPanel candidate = new JPanel();
 		
-		for(int n = 0; n < memoryMap.size(); n++) {
+		for(int n = 0; n < memoryLayout.size(); n++) {
 			
 			candidate = createComponents(n);
 			details.add(candidate);
@@ -193,10 +193,10 @@ public class Ihx8ReaderGui extends MemoryMapGui {
 	public JPanel createLayout(List<MemoryBlockDescription> aMemoryLayout) {
 		logger.trace("createLayout(): aMemoryLayout = {}", aMemoryLayout);
 		
-		memoryMap = aMemoryLayout;
+		memoryLayout = aMemoryLayout;
 
-		logger.trace("createLayout(): memoryMap.size = {}, chkBoxMap.size = {}", 
-				memoryMap.size(), chkBoxMap.size());
+		logger.trace("createLayout(): memoryLayout.size = {}, chkBoxMap.size = {}", 
+				memoryLayout.size(), chkBoxMap.size());
 
 		JPanel memoryMapPanel = new JPanel();		
 		memoryMapPanel.setLayout(new MigLayout("wrap 1"));

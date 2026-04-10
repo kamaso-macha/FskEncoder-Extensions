@@ -57,9 +57,9 @@ import org.mockito.InOrder;
 import org.mockito.MockedConstruction;
 import org.mockito.Mockito;
 
-import extension.control.BackgroundExecutor;
 import extension.encoder.BitValue;
 import extension.encoder.Encoder;
+import extension.execution.BackgroundExecutor;
 import target.support.Journal;
 import target.support.Step;
 
