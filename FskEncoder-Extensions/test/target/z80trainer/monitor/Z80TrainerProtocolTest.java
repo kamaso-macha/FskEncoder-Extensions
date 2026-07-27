@@ -27,7 +27,7 @@
  *
  */
 
-package target.z80trainer;
+package target.z80trainer.monitor;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -62,6 +62,7 @@ import extension.encoder.Encoder;
 import extension.execution.BackgroundExecutor;
 import target.support.Journal;
 import target.support.Step;
+import target.z80trainer.monitor.Z80TrainerMonitorProtocol;
 
 /**
  * Responsibilities:<br>
@@ -88,8 +89,8 @@ class Z80TrainerProtocolTest {
 
 	private static Logger LOGGER = null;
 	
-	protected int samplingRate = Z80TrainerProtocol.SAMPLING_RATE;
-	protected int sampleSize   = samplingRate / Z80TrainerProtocol.F_LOW;
+	protected int samplingRate = Z80TrainerMonitorProtocol.SAMPLING_RATE;
+	protected int sampleSize   = samplingRate / Z80TrainerMonitorProtocol.F_LOW;
 
 	protected static List<Step> reference;
 
@@ -184,7 +185,7 @@ class Z80TrainerProtocolTest {
 			  ) // mockConstruction(...)
 			) {
 
-				Z80TrainerProtocol cut = new Z80TrainerProtocol();
+				Z80TrainerMonitorProtocol cut = new Z80TrainerMonitorProtocol();
 				cut.setStartAddress(0x9876);
 				
 				// error handling
@@ -240,7 +241,7 @@ class Z80TrainerProtocolTest {
 			  ) // mockConstruction(...)
 			) {
 
-				Z80TrainerProtocol cut = new Z80TrainerProtocol();
+				Z80TrainerMonitorProtocol cut = new Z80TrainerMonitorProtocol();
 				cut.setProgramNbr(0x9876);
 				
 				// error handling
@@ -308,7 +309,7 @@ class Z80TrainerProtocolTest {
 		  ) // mockConstruction(...)
 		) {
 
-			Z80TrainerProtocol cut = new Z80TrainerProtocol();
+			Z80TrainerMonitorProtocol cut = new Z80TrainerMonitorProtocol();
 			
 			cut.setProgramNbr(prgNumber);
 			cut.setStartAddress(startAdr);
@@ -405,7 +406,7 @@ class Z80TrainerProtocolTest {
 	 * @throws Exception
 	 */
 	
-	class Z80tTest extends Z80TrainerProtocol {
+	class Z80tTest extends Z80TrainerMonitorProtocol {
 		public void progress(final int aStep ) { super.progress(aStep); }
 	}
 	
@@ -422,7 +423,7 @@ class Z80TrainerProtocolTest {
 			{
 				
 				
-				Z80TrainerProtocol cut = new Z80TrainerProtocol();
+				Z80TrainerMonitorProtocol cut = new Z80TrainerMonitorProtocol();
 				cut.setDataBuffer(ByteBuffer.allocate(1));
 				cut.setProgramNbr(0x01234);
 				cut.setStartAddress(0x01234);
@@ -442,7 +443,7 @@ class Z80TrainerProtocolTest {
 				// We MUST trigger cut.runBackgroundTask() to start execution!
 				cut.runBackgroundTask();
 				
-				progressSteps.verify(bgeMock, times(9)).stepOn(anyInt());
+				progressSteps.verify(bgeMock, times(10)).stepOn(anyInt());
 
 			} // yrt {}
 			
@@ -459,26 +460,62 @@ class Z80TrainerProtocolTest {
 	void testToString() {
 		LOGGER.info("testToString()");
 		
-		Z80TrainerProtocol cut = new Z80TrainerProtocol();
+		Z80TrainerMonitorProtocol cut = new Z80TrainerMonitorProtocol();
 		cut.setProgramNbr(0x1234);
 		cut.setStartAddress(0x9876);
 
 		LOGGER.info("toString(): {}", cut.toString());
 		assertEquals(
-				"Z80TrainerProtocol [programNbr=4660, haveProgramNbr=true, "
-		        + "startAdr=39030, haveStartAdr=true, BackgroundTaskProtokol "
-		        + "[checksumCalculator=ChecksumCalculator [mask=255, chkSum=0, "
-		        + "isInitialized=false], encoder=Encoder [silenceEncoder="
-		        + "SilenceEncoder [samplingRate=9088], waveCycleEncoder="
-		        + "WaveCycle [samplingRate=9088], bitEncoder=FskBitEncoder "
-		        + "[lowBitFrequency=568, highBitFrequency=1136], startBitSamples="
-		        + "java.nio.HeapByteBuffer[pos=16 lim=16 cap=16], stopBitSamples="
-		        + "java.nio.HeapByteBuffer[pos=24 lim=24 cap=24], sampleBuffer=null, "
-		        + "bitOrder=LSB_MSB, byteOrder=BIG_ENDIAN], dataBuffer=null, "
-		        + "soundsampleBuffer=null, soundSampleBufferSize=0, isRunning=false, "
-		        + "currentProgress=0, BackgroundTask [backgroundExecutor=null, isRunning=false]]]",
-
-	        cut.toString())
+			  "Z80TrainerMonitorProtocol ["
+			  + "programNbr=4660, "
+			  + "Z80TrainerProtocolBase ["
+			  + "F_LOW=568, "
+			  + "F_HIGH=1136, "
+			  + "NBR_STOP_BITS=3, "
+			  + "SAMPLING_RATE=9088, "
+			  + "haveProgramNbr=true, "
+			  + "startAdr=39030, "
+			  + "haveStartAdr=true, "
+			  + "BackgroundTaskProtokol ["
+			  + "checksumCalculator=ChecksumCalculator ["
+			  + "mask=255, "
+			  + "chkSum=0, "
+			  + "isInitialized=false"
+			  + "], "
+			  + "encoder=Encoder ["
+			  + "silenceEncoder=SilenceEncoder ["
+			  + "samplingRate=9088"
+			  + "], "
+			  + "waveCycleEncoder=WaveCycle ["
+			  + "samplingRate=9088"
+			  + "], "
+			  + "bitEncoder=FskBitEncoder ["
+			  + "lowBitFrequency=568, "
+			  + "highBitFrequency=1136"
+			  + "], "
+			  + "startBitSamples=java.nio.HeapByteBuffer["
+			  + "pos=16 lim=16 cap=16"
+			  + "], "
+			  + "stopBitSamples=java.nio.HeapByteBuffer["
+			  + "pos=24 lim=24 cap=24"
+			  + "], "
+			  + "sampleBuffer=null, "
+			  + "bitOrder=LSB_MSB, "
+			  + "byteOrder=BIG_ENDIAN"
+			  + "], "
+			  + "dataBuffer=null, "
+			  + "soundsampleBuffer=null, "
+			  + "soundSampleBufferSize=0, "
+			  + "fullProgress=0, "
+			  + "currentProgress=0, "
+			  + "BackgroundTask ["
+			  + "backgroundExecutor=null, "
+			  + "isRunning=false"
+			  + "]"
+			  + "]"
+			  + "]"
+			  + "]"
+	        , cut.toString())
 			;
 
 	} // testToString()

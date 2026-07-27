@@ -68,18 +68,33 @@ public class Z80TrainerExtensionGui extends ExtensionGui {
 
 	private Logger logger = LogManager.getLogger(Z80TrainerExtensionGui.class.getName());
 	
-	protected Z80TrainerExtensionControl targetExtensioController;
+	protected Z80TrainerExtensionControlBase targetExtensioController;
 
 	protected JLabel lblProgramNumber;
 	protected JTextField txtProgramNumber;
 	protected JLabel lblTarget;
+	
+	protected String labelText;
+	protected int fieldWidth;
 
 	
-	public Z80TrainerExtensionGui(Z80TrainerExtensionControl aTargetExtensioController) {
+	public Z80TrainerExtensionGui(Z80TrainerExtensionControlBase aTargetExtensioController, final Z80TrainerGuiType aGuiType) {
 		
 		logger.trace("Z80TrainerExtensionGui()");
 
 		targetExtensioController = aTargetExtensioController;
+		
+		switch(aGuiType) {	// NOSONAR
+		
+		case MONITOR_TYPE	: labelText = "Program number";
+							  fieldWidth = 50;
+							  break;
+							  
+		case TERMIOS_TYPE	: labelText = "Program name";
+							  fieldWidth = 100;
+							  break;
+
+		} // hctiws
 		
 		createComponents();
 		createLayout();
@@ -92,7 +107,7 @@ public class Z80TrainerExtensionGui extends ExtensionGui {
 	 */
 	protected void createComponents() {
 
-		lblProgramNumber = new JLabel("Program number");
+		lblProgramNumber = new JLabel(labelText);
 		
 		txtProgramNumber = new JTextField();
 		txtProgramNumber.setName("txtProgramNumber");
@@ -113,8 +128,11 @@ public class Z80TrainerExtensionGui extends ExtensionGui {
 		createComponents();
 		
 		JPanel detail = new JPanel();
-		detail.setLayout(new MigLayout("", "[100px,left] 20 [50] 30 [230]", "[] 20 []"));
 		
+//		detail.setLayout(new MigLayout("", "[100px,left] 20 [50] 30 [230]", "[] 20 []"));		// Monitor
+//		detail.setLayout(new MigLayout("", "[100px,left] 20 [100] 30 [230]", "[] 20 []"));		// TermIOS
+		detail.setLayout(new MigLayout("", "[100px,left] 20 [" + fieldWidth + "] 30 [230]", "[] 20 []"));		// TermIOS
+				
 		detail.add(lblProgramNumber);
 		detail.add(txtProgramNumber, "growx");
 		detail.add(lblTarget, "growx, wrap");
@@ -127,12 +145,12 @@ public class Z80TrainerExtensionGui extends ExtensionGui {
 	
 	
 	
-	public String getTxtProgrammNumberText() { return txtProgramNumber.getText(); }
+	public String getTxtProgramNumberText() { return txtProgramNumber.getText(); }
 
 	public void setLblTargetText(final String aText) { lblTarget.setText(aText); }
 	
-	public void setTxtProgrammNumberText(final String aText) { 
-		logger.trace("setTxtProgrammNumberText(): aText = {}", aText);
+	public void setTxtProgramNumberText(final String aText) { 
+		logger.trace("setTxtProgramNumberText(): aText = {}", aText);
 		
 		txtProgramNumber.setText(aText);
 		

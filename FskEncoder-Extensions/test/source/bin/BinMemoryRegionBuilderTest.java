@@ -118,7 +118,7 @@ class BinMemoryRegionBuilderTest {
 			LOGGER.info("cut: {}",cut.toString());
 			
 		} catch (Exception e) {
-			// TODO Auto-generated catch block
+			LOGGER.error("Exception.",  e);
 			e.printStackTrace();
 		}
 		

@@ -28,7 +28,7 @@
  */
 
 
-package target.z80trainer;
+package target.z80trainer.termios;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -58,9 +58,9 @@ import extension.model.TargetSystemExtensionDao;
 // DOC
 // Created at 2024-05-13 09:56:40
 
-public class Z80TrainerExtension implements TargetSystemExtensionFactory {
+public class Z80TrainerTermIOSExtension implements TargetSystemExtensionFactory {
 	
-	private Logger logger = LogManager.getLogger(Z80TrainerExtension.class.getName());
+	private Logger logger = LogManager.getLogger(Z80TrainerTermIOSExtension.class.getName());
 
 	
 	@Override
@@ -69,7 +69,7 @@ public class Z80TrainerExtension implements TargetSystemExtensionFactory {
 		
 		if(aStatusMessenger == null) throw new IllegalArgumentException("aStatusMessenger can't be null");
 		
-		Z80TrainerExtensionControl control = new Z80TrainerExtensionControl(aStatusMessenger);
+		Z80TrainerTermIOSExtensionControl control = new Z80TrainerTermIOSExtensionControl(aStatusMessenger);
 		
 		return new TargetSystemExtensionDao(control.getProtocol(), control.getGui(), control);
 		

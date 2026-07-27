@@ -27,24 +27,18 @@
  *
  */
 
-package target.z80trainer;
+package target.z80trainer.monitor;
 
 import java.nio.ByteBuffer;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import extension.encoder.BitEncoder;
-import extension.encoder.BitOrder;
 import extension.encoder.BitValue;
 import extension.encoder.ByteOrder;
-import extension.encoder.Encoder;
-import extension.encoder.FskBitEncoder;
-import extension.encoder.SilenceEncoder;
-import extension.encoder.WaveCycleEncoder;
-import extension.protocol.BackgroundTaskProtokol;
 import extension.protocol.Modulo256ChecksumCalculator;
-import extension.sound.FskAudioFormat;
+import target.z80trainer.Z80TrainerProtocolBase;
+import target.z80trainer.Z80TrainerProtocolParameterDao;
 
 /**
  * Responsibilities:<br>
@@ -112,9 +106,9 @@ import extension.sound.FskAudioFormat;
  *
  */
 
-public class Z80TrainerProtocol extends BackgroundTaskProtokol {
+public class Z80TrainerMonitorProtocol extends Z80TrainerProtocolBase {
 
-	private Logger logger = LogManager.getLogger(Z80TrainerProtocol.class.getName());
+	private Logger logger = LogManager.getLogger(Z80TrainerMonitorProtocol.class.getName());
 	
 	/**
 	 */
@@ -126,7 +120,7 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	protected static final int F_HIGH					=	1136;
 	
 	protected static final int NBR_START_BITS			=	1;
-	protected static final BitValue START_BIT_VALUE	=	BitValue.LOW;
+	protected static final BitValue START_BIT_VALUE		=	BitValue.LOW;
 	
 	protected static final int NBR_STOP_BITS			=	3;
 	protected static final BitValue STOP_BIT_VALUE		=	BitValue.HIGH;
@@ -136,14 +130,8 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	/*
 	 * Structure of a complete file for upload
 	 */
-	protected static final int SILENCE_BLOCK				= 500;
 	
-	protected static final int LEAD_IN				= 12288;	// bits
-	
-	protected static final int MEASURE_0			= 1;		// bit
-	protected static final int MEASURE_1			= 16;		// bits
-	
-	protected static final int PRG_NBR				= 1;		// word
+	protected static final int PRG_NBR_SIZE			= 2;		// bytes
 	
 	protected static final int START_ADR			= 1;		// word
 	protected static final int START_ADR_CKS		= 1;		// byte
@@ -157,85 +145,45 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	
 	protected static final int CK_SUM				= 1;		// byte
 	
-	
+
 	protected int programNbr;
-	protected boolean haveProgramNbr = false;
-	
-	protected int startAdr;
-	protected boolean haveStartAdr = false;
-	
+
 	
 	/**
 	 * Constructor.
 	 */
-	public Z80TrainerProtocol() {
+	public Z80TrainerMonitorProtocol() {
+		super(
+			new Z80TrainerProtocolParameterDao(
+				F_LOW, F_HIGH, NBR_STOP_BITS, 
+				ByteOrder.BIG_ENDIAN,
+				new Modulo256ChecksumCalculator()
+			)
+		);
 		
-		logger.trace("Z80Trainer()");
+		logger.trace("Z80TrainerMonitorProtocol()");
 		
-		checksumCalculator	= new Modulo256ChecksumCalculator();
-		
-		SilenceEncoder silenceEncoder = new SilenceEncoder(SAMPLING_RATE);
-		WaveCycleEncoder waveCycleEncoder = new WaveCycleEncoder(SAMPLING_RATE);
-		BitEncoder bitEncoder = new FskBitEncoder(F_LOW, F_HIGH, waveCycleEncoder);		
-
-		encoder = new Encoder(bitEncoder, ByteOrder.BIG_ENDIAN, BitOrder.LSB_MSB)
-			.withSilenceEncoder(silenceEncoder)
-			.withWaveCycleEncoder(waveCycleEncoder)
-			.withStartBits(NBR_START_BITS, START_BIT_VALUE)
-			.withStopBits(NBR_STOP_BITS, STOP_BIT_VALUE)
-			;
-		
-		logger.trace("Z80Trainer(): checksumCalculator: {}", checksumCalculator);
-		
-	} // Z80Trainer()
+	} // Z80TrainerMonitorProtocol()
 
 	
-	/**
-	 * Set the start address of the data block.
-	 * 
-	 * @param aStartAdr 
-	 * The startAdr to be set
-	 */
 	@Override
-	public void setStartAddress(long aStartAdr) {
-		
-		startAdr = (int)aStartAdr & 0x0FFFF;
-		haveStartAdr = true;
-		
-	} // setStartAddress()
-
-
-	/**
-	 * Set the end address of the data block.
-	 * 
-	 * NOTE:<br>
-	 * For a Z80 protocol this method does NOTHING because the Z80 protocol
-	 * didn't need a end address.
-	 * <br>
-	 * BUT it must be implemented for the sake of completeness.
-	 * 
-	 * @param aEndAdr 
-	 * This parameter is never used in Z80 protocol implementation.
-	 */
-	@Override
-	public void setEndAddress(long aEndAdr) { /* empty */ }
-
-
-	/**
-	 * Set the program number that originally identified a unique block of data on tape.<br>
-	 * 
-	 * This application needs a program number for protocol purposes only.
-	 * It can easily be set to a default value, e.g. 1. 
-	 * 
-	 * @param programNbr 
-	 * The programNbr to set
-	 */
-	public void setProgramNbr(int aProgrammNbr) { 
-		
+	public void setProgramNbr(final int aProgrammNbr) { 
+	
 		programNbr = aProgrammNbr;
 		haveProgramNbr = true;
 		
-	}
+	} // setProgramNbr()
+
+	
+
+	@Override
+	public void setProgramNbr(final String aProgramName) { 
+		
+		throw new IllegalAccessError("Method not supported.");
+		
+	} // setProgramNbr()
+
+	
 
 	/**
 	 * Starts the translation of the given data buffer and returns the generated sound samples.
@@ -248,40 +196,13 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	public ByteBuffer compile(final ByteBuffer aDataBuffer) {
 		logger.trace("compile(): aDataBuffer = {}", aDataBuffer);
 		
-		if(!haveProgramNbr) {
-			logger.trace("ERROR: aProgramNbr not set!");
-			throw new IllegalAccessError("aProgramNbr not set!");
-		}
-		if(!haveStartAdr) {
-			logger.trace("ERROR: aStartAdr not set!");
-			throw new IllegalAccessError("aStartAdr not set!");
-		}
-		
-		isRunning = true;
-		currentProgress = 0;
-		setFullProgress(aDataBuffer.limit());
-		
-		calculateBufferSize(aDataBuffer);
-		encoder.setBufferSize(soundSampleBufferSize);
-		
 		try {
 
-			// TODO: Test coverage
-
-			silence();
-			progress(SILENCE_BLOCK);
-			if(!isRunning) return null;
-			
-			leadIn();
-			progress(LEAD_IN);
-			if(!isRunning) return null;
-			
-			syncPatern();
-			progress(MEASURE_0 + MEASURE_1);
-			if(!isRunning) return null;
+			if(!compileCommonStart(aDataBuffer))
+				return null;
 			
 			programNumber();
-			progress(PRG_NBR);
+			progress(PRG_NBR_SIZE);
 			if(!isRunning) return null;
 			
 			startAddress();
@@ -296,13 +217,17 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 			progress(CKS_IDLE_TIME);
 			if(!isRunning) return null;
 			
+			checksumCalculator.clear();
+
 			dataBlock(aDataBuffer);
 			progress(aDataBuffer.limit());
 			if(!isRunning) return null;
 			
-			silence();
-			progress(SILENCE_BLOCK);
-			
+			checkSum();
+			progress(CK_SUM);
+			if(!isRunning) return null;
+
+			compileCommonEnd();
 		}
 		catch(IllegalAccessException e) {
 			logger.error("Unexpected exception caught:", e);
@@ -311,8 +236,8 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 		return encoder.getSampleBuffer();
 		
 	} // compile()
-	
-	
+
+
 	/*
 	 * Calculates the amount of sound samples needed.
 	 * 
@@ -342,7 +267,7 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 			+ LEAD_IN				* 1		* sampleSize	// bits	
 			+ MEASURE_0				* 1		* sampleSize	// bits
 			+ MEASURE_1				* 1		* sampleSize	// bits
-			+ PRG_NBR				* 2		* envelopeSize	// word
+			+ PRG_NBR_SIZE				* 2		* envelopeSize	// word
 			+ START_ADR				* 2		* envelopeSize	// word
 			+ START_ADR_CKS			* 1		* envelopeSize	// bytes
 			+ BLK_LEN				* 2		* envelopeSize	// word
@@ -366,24 +291,18 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	 */
 	
 	
-	protected void dataBlock(final ByteBuffer aDataBuffer) throws IllegalAccessException {
-		logger.trace("dataBlock(): aDataBuffer = {}", aDataBuffer);
-		
-		encoder.encodeByteBuffer(aDataBuffer, true);
-		
-		aDataBuffer.rewind();
-		checksumCalculator.clear();
-		
-		for(int n = 0; n < aDataBuffer.limit(); n++) {
-			checksumCalculator.sumUp(aDataBuffer.get(n));			
-		} // rof
-		
+	/**
+	 * @throws IllegalAccessException
+	 */
+	private void checkSum() throws IllegalAccessException {
+		logger.trace("checkSum()");
+
 		int chkSum = checksumCalculator.getCheckSum();	
 		encoder.encodeByte((byte)chkSum, true);
 		
-	} //dataBlock()
-
-
+	} // checkSum()
+	
+	
 	protected void dataBlockLength(final ByteBuffer aDataBuffer) throws IllegalAccessException {
 		logger.trace("dataBlockLength(): aDataBuffer = {}", aDataBuffer);
 		
@@ -412,30 +331,6 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	} //idleTime()
 
 
-	protected void leadIn() {
-		logger.trace("leadIn()");
-		
-		encoder.encodeBit((byte) 1, LEAD_IN);
-		
-	} //leadIn()
-
-
-	protected void programNumber() {
-		logger.trace("programNumber()");
-		
-		encoder.encodeWord(programNbr, true);
-		
-	} //programNumber()
-	
-	
-	protected void silence() {
-		logger.trace("silence()");
-		
-		encoder.encodeSilence(SILENCE_BLOCK);
-		
-	} //silence()
-
-
 	protected void startAddress() throws IllegalAccessException {
 		logger.trace("startAddress()");
 		
@@ -454,13 +349,12 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	} //startAddress()
 
 
-	protected void syncPatern() {
-		logger.trace("syncPatern()");
-		
-		encoder.encodeBit((byte) 0, 1);
-		encoder.encodeBit((byte) 1, 16);
-		
-	} //syncPatern()
+	protected void programNumber() {
+	logger.trace("programNumber()");
+	
+	encoder.encodeWord(programNbr, true);
+	
+} //programNumber()
 
 
 	/**
@@ -471,20 +365,11 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 	 */
 	@Override
 	public String toString() {
-		return "Z80TrainerProtocol [programNbr=" + programNbr + ", haveProgramNbr=" + haveProgramNbr + ", startAdr="
-				+ startAdr + ", haveStartAdr=" + haveStartAdr 
-				+ ", " + super.toString()
-				+ "]";
-	}
-
-
-	/**
-	 * Returns the audio format used for this protocol.
-	 * 
-	 * @return FskAudioFormat 
-	 * The used audio format
-	 */
-	public FskAudioFormat getAudioFormat() { return new FskAudioFormat(SAMPLING_RATE); }
+		
+		return "Z80TrainerMonitorProtocol [programNbr=" + programNbr 
+			+ ", " + super.toString() + "]";
+		
+	}// toString()
 
 
 	@Override
@@ -497,7 +382,7 @@ public class Z80TrainerProtocol extends BackgroundTaskProtokol {
 		+ LEAD_IN				* 1	
 		+ MEASURE_0				* 1
 		+ MEASURE_1				* 1
-		+ PRG_NBR				* 2		// word
+		+ PRG_NBR_SIZE			* 2		// word
 		+ START_ADR				* 2		// word
 		+ START_ADR_CKS			* 1		// bytes
 		+ BLK_LEN				* 2		// word

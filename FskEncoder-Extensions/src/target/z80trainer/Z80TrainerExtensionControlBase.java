@@ -68,33 +68,35 @@ import extension.view.gui.ExtensionGui;
 // DOC
 // Created at 2024-05-09 12:53:57
 
-public class Z80TrainerExtensionControl  extends TargetSystemExtensionControl implements ChangeListener, FocusListener {
+public abstract class Z80TrainerExtensionControlBase  extends TargetSystemExtensionControl implements ChangeListener, FocusListener {
 
-	private Logger logger = LogManager.getLogger(Z80TrainerExtensionControl.class.getName());
+	private Logger logger = LogManager.getLogger(Z80TrainerExtensionControlBase.class.getName());
 
-	protected final String DEFAULT_PROGRAM_NUMBER = "0x0001";
+	protected final String DEFAULT_PROGRAM_NUMBER;
 	
-	private Z80TrainerExtensionGui gui;	// NOSONAR
+	protected Z80TrainerExtensionGui gui;	// NOSONAR
 	
-	protected Z80TrainerProtocol protocol;
+	protected Z80TrainerProtocolBase protocol;
 	
 	
 	/**
 	 * @param aWorkFlowEngine
 	 */
-	public Z80TrainerExtensionControl(StatusMessenger aStatusMessenger) {
-		logger.trace("Z80TrainerExtensionControl(): StatusMessenger {}", aStatusMessenger);
+	public Z80TrainerExtensionControlBase(StatusMessenger aStatusMessenger, final Z80TrainerGuiType aGuiType, final String aDefaultPrgNumber) {
 		
-		if(aStatusMessenger == null) throw new IllegalArgumentException("aStatusMessenger can't be null");
+		logger.trace("Z80TrainerExtensionControlBase(): StatusMessenger {}", aStatusMessenger);
 		
-		protocol = new Z80TrainerProtocol();
-		gui = new Z80TrainerExtensionGui(this);
+		if(aStatusMessenger  == null) throw new IllegalArgumentException("aStatusMessenger can't be null");
+		if(aDefaultPrgNumber == null) throw new IllegalArgumentException("aDefaultPrgNumber can't be null");
+		
+		DEFAULT_PROGRAM_NUMBER = aDefaultPrgNumber;
+		
+		gui = new Z80TrainerExtensionGui(this, aGuiType);
 
 		/*
 		 * Default value
 		 */
-		gui.setTxtProgrammNumberText(DEFAULT_PROGRAM_NUMBER);
-		setProgramNumber();
+		gui.setTxtProgramNumberText(DEFAULT_PROGRAM_NUMBER);
 		
 	} // Z80TrainerExtensionControl()
 	
@@ -111,7 +113,7 @@ public class Z80TrainerExtensionControl  extends TargetSystemExtensionControl im
 		logger.trace("createLayout()");
 		
 		JPanel panel = gui.createLayout();
-		gui.setTxtProgrammNumberText(DEFAULT_PROGRAM_NUMBER);
+		gui.setTxtProgramNumberText(DEFAULT_PROGRAM_NUMBER);
 		
 		return panel;
 		
@@ -134,23 +136,10 @@ public class Z80TrainerExtensionControl  extends TargetSystemExtensionControl im
 	} // focusLost()
 
 
-	/**
-	 * 
-	 */
-	protected void setProgramNumber() {
-		logger.trace("setProgramNumber()");
-		
-		String txtProgramNumber = gui.getTxtProgrammNumberText().replaceAll("^0x", ""); 
-		logger.trace("txtProgramNumber = {}", txtProgramNumber);
-		
-		int programNumber = Integer.parseInt(txtProgramNumber, 16);
-		logger.trace("txtProgramNumber = {}, programNumber = {}", txtProgramNumber, programNumber);
-		
-		protocol.setProgramNbr(programNumber);
-		
-	} // setProgramNumber()
 	
+	protected abstract void setProgramNumber();
 
+	
 	@Override
 	public void stateChanged(ChangeEvent e) {
 		logger.trace("stateChanged(): e = {}", e);
