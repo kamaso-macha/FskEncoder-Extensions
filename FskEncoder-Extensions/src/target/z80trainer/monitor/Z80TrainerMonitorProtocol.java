@@ -35,6 +35,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import extension.encoder.BitValue;
+import extension.encoder.ByteOrder;
 import extension.protocol.Modulo256ChecksumCalculator;
 import target.z80trainer.Z80TrainerProtocolBase;
 import target.z80trainer.Z80TrainerProtocolParameterDao;
@@ -144,6 +145,9 @@ public class Z80TrainerMonitorProtocol extends Z80TrainerProtocolBase {
 	
 	protected static final int CK_SUM				= 1;		// byte
 	
+
+	protected int programNbr;
+
 	
 	/**
 	 * Constructor.
@@ -152,15 +156,35 @@ public class Z80TrainerMonitorProtocol extends Z80TrainerProtocolBase {
 		super(
 			new Z80TrainerProtocolParameterDao(
 				F_LOW, F_HIGH, NBR_STOP_BITS, 
+				ByteOrder.BIG_ENDIAN,
 				new Modulo256ChecksumCalculator()
 			)
 		);
 		
 		logger.trace("Z80TrainerMonitorProtocol()");
 		
-	} // Z80Trainer()
+	} // Z80TrainerMonitorProtocol()
 
 	
+	@Override
+	public void setProgramNbr(final int aProgrammNbr) { 
+	
+		programNbr = aProgrammNbr;
+		haveProgramNbr = true;
+		
+	} // setProgramNbr()
+
+	
+
+	@Override
+	public void setProgramNbr(final String aProgramName) { 
+		
+		throw new IllegalAccessError("Method not supported.");
+		
+	} // setProgramNbr()
+
+	
+
 	/**
 	 * Starts the translation of the given data buffer and returns the generated sound samples.
 	 * 
@@ -193,10 +217,16 @@ public class Z80TrainerMonitorProtocol extends Z80TrainerProtocolBase {
 			progress(CKS_IDLE_TIME);
 			if(!isRunning) return null;
 			
+			checksumCalculator.clear();
+
 			dataBlock(aDataBuffer);
 			progress(aDataBuffer.limit());
 			if(!isRunning) return null;
 			
+			checkSum();
+			progress(CK_SUM);
+			if(!isRunning) return null;
+
 			compileCommonEnd();
 		}
 		catch(IllegalAccessException e) {
@@ -206,8 +236,8 @@ public class Z80TrainerMonitorProtocol extends Z80TrainerProtocolBase {
 		return encoder.getSampleBuffer();
 		
 	} // compile()
-	
-	
+
+
 	/*
 	 * Calculates the amount of sound samples needed.
 	 * 
@@ -261,6 +291,46 @@ public class Z80TrainerMonitorProtocol extends Z80TrainerProtocolBase {
 	 */
 	
 	
+	/**
+	 * @throws IllegalAccessException
+	 */
+	private void checkSum() throws IllegalAccessException {
+		logger.trace("checkSum()");
+
+		int chkSum = checksumCalculator.getCheckSum();	
+		encoder.encodeByte((byte)chkSum, true);
+		
+	} // checkSum()
+	
+	
+	protected void dataBlockLength(final ByteBuffer aDataBuffer) throws IllegalAccessException {
+		logger.trace("dataBlockLength(): aDataBuffer = {}", aDataBuffer);
+		
+		int bufferSize = aDataBuffer.limit();
+		
+		byte loByte = (byte)(bufferSize & 0x00FF);
+		byte hIbyte = (byte)((bufferSize >> 8) & 0x00FF);
+
+		checksumCalculator.clear();
+		checksumCalculator.sumUp(loByte);
+		checksumCalculator.sumUp(hIbyte);
+		
+		encoder.encodeWord(bufferSize, true);
+
+		byte chkSum = (byte)checksumCalculator.getCheckSum();
+		encoder.encodeByte(chkSum, true);
+	
+	} //dataBlockLength()
+
+
+	protected void idleTime() {
+		logger.trace("idleTime()");
+		
+		encoder.encodeBit((byte) 1, CKS_IDLE_TIME);
+		
+	} //idleTime()
+
+
 	protected void startAddress() throws IllegalAccessException {
 		logger.trace("startAddress()");
 		
@@ -277,6 +347,14 @@ public class Z80TrainerMonitorProtocol extends Z80TrainerProtocolBase {
 		encoder.encodeByte(chkSum, true);
 		
 	} //startAddress()
+
+
+	protected void programNumber() {
+	logger.trace("programNumber()");
+	
+	encoder.encodeWord(programNbr, true);
+	
+} //programNumber()
 
 
 	/**

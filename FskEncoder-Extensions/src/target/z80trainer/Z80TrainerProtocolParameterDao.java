@@ -30,6 +30,7 @@
 
 package target.z80trainer;
 
+import extension.encoder.ByteOrder;
 import extension.protocol.ChecksumCalculator;
 
 /**
@@ -59,22 +60,28 @@ public class Z80TrainerProtocolParameterDao {
 	
 	protected final int NBR_STOP_BITS;
 	
+	protected final ByteOrder BYTE_ORDER;
+	
 	protected final ChecksumCalculator checksumCalculator;
 
 	
 	public Z80TrainerProtocolParameterDao(
 		final int aFlow, final int aFhigh, 
 		final int aNbrStopBits, 
+		final ByteOrder aByteOrder,
 		final ChecksumCalculator aChecksumCalculator
 	) {
 		
 		if(aFlow <= 0 || aFhigh <= 0) 	throw new IllegalArgumentException("Invalid value(s) for aFlow and/or aFhigh.");
+		if(aByteOrder          == null)	throw new IllegalArgumentException("aByteOrder can't be null.");
 		if(aChecksumCalculator == null)	throw new IllegalArgumentException("aChecksumCalculator can't be null.");
 		
 		F_LOW  = aFlow;
 		F_HIGH = aFhigh;
 		
 		NBR_STOP_BITS = aNbrStopBits;
+		
+		BYTE_ORDER = aByteOrder;
 		
 		checksumCalculator = aChecksumCalculator;
 		

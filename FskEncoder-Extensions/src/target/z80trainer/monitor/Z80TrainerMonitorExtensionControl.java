@@ -35,6 +35,7 @@ import org.apache.logging.log4j.Logger;
 
 import extension.control.StatusMessenger;
 import target.z80trainer.Z80TrainerExtensionControlBase;
+import target.z80trainer.Z80TrainerGuiType;
 
 
 /**
@@ -62,11 +63,13 @@ public class Z80TrainerMonitorExtensionControl  extends Z80TrainerExtensionContr
 	private Logger logger = LogManager.getLogger(Z80TrainerMonitorExtensionControl.class.getName());
 
 	
+	protected static final String DEFAULT_MONITOR_PROGRAM_NUMBER = "0x0001";
+	
 	/**
 	 * @param aWorkFlowEngine
 	 */
 	public Z80TrainerMonitorExtensionControl(StatusMessenger aStatusMessenger) {
-		super(aStatusMessenger);
+		super(aStatusMessenger, Z80TrainerGuiType.MONITOR_TYPE, DEFAULT_MONITOR_PROGRAM_NUMBER);
 		
 		logger.trace("Z80TrainerMonitorExtensionControl(): StatusMessenger {}", aStatusMessenger);
 		
@@ -76,6 +79,23 @@ public class Z80TrainerMonitorExtensionControl  extends Z80TrainerExtensionContr
 		logger.debug("protocol: {}", protocol);
 		
 	} // Z80TrainerExtensionControl()
+	
+
+	/**
+	 * 
+	 */
+	public void setProgramNumber() {
+		logger.trace("setProgramNumber()");
+		
+		String txtProgramNumber = gui.getTxtProgrammNumberText().replaceAll("^0x", ""); 
+		logger.trace("txtProgramNumber = {}", txtProgramNumber);
+		
+		int programNumber = Integer.parseInt(txtProgramNumber, 16);
+		logger.trace("txtProgramNumber = {}, programNumber = {}", txtProgramNumber, programNumber);
+		
+		protocol.setProgramNbr(programNumber);
+		
+	} // setProgramNumber()
 	
 
 } // ssalc

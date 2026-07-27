@@ -72,9 +72,9 @@ public abstract class Z80TrainerExtensionControlBase  extends TargetSystemExtens
 
 	private Logger logger = LogManager.getLogger(Z80TrainerExtensionControlBase.class.getName());
 
-	protected final String DEFAULT_PROGRAM_NUMBER = "0x0001";
+	protected final String DEFAULT_PROGRAM_NUMBER;
 	
-	private Z80TrainerExtensionGui gui;	// NOSONAR
+	protected Z80TrainerExtensionGui gui;	// NOSONAR
 	
 	protected Z80TrainerProtocolBase protocol;
 	
@@ -82,13 +82,16 @@ public abstract class Z80TrainerExtensionControlBase  extends TargetSystemExtens
 	/**
 	 * @param aWorkFlowEngine
 	 */
-	public Z80TrainerExtensionControlBase(StatusMessenger aStatusMessenger) {
+	public Z80TrainerExtensionControlBase(StatusMessenger aStatusMessenger, final Z80TrainerGuiType aGuiType, final String aDefaultPrgNumber) {
 		
 		logger.trace("Z80TrainerExtensionControlBase(): StatusMessenger {}", aStatusMessenger);
 		
-		if(aStatusMessenger == null) throw new IllegalArgumentException("aStatusMessenger can't be null");
+		if(aStatusMessenger  == null) throw new IllegalArgumentException("aStatusMessenger can't be null");
+		if(aDefaultPrgNumber == null) throw new IllegalArgumentException("aDefaultPrgNumber can't be null");
 		
-		gui = new Z80TrainerExtensionGui(this);
+		DEFAULT_PROGRAM_NUMBER = aDefaultPrgNumber;
+		
+		gui = new Z80TrainerExtensionGui(this, aGuiType);
 
 		/*
 		 * Default value
@@ -133,23 +136,10 @@ public abstract class Z80TrainerExtensionControlBase  extends TargetSystemExtens
 	} // focusLost()
 
 
-	/**
-	 * 
-	 */
-	protected void setProgramNumber() {
-		logger.trace("setProgramNumber()");
-		
-		String txtProgramNumber = gui.getTxtProgrammNumberText().replaceAll("^0x", ""); 
-		logger.trace("txtProgramNumber = {}", txtProgramNumber);
-		
-		int programNumber = Integer.parseInt(txtProgramNumber, 16);
-		logger.trace("txtProgramNumber = {}, programNumber = {}", txtProgramNumber, programNumber);
-		
-		protocol.setProgramNbr(programNumber);
-		
-	} // setProgramNumber()
 	
+	protected abstract void setProgramNumber();
 
+	
 	@Override
 	public void stateChanged(ChangeEvent e) {
 		logger.trace("stateChanged(): e = {}", e);

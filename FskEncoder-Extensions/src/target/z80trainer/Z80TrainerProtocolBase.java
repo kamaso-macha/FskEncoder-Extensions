@@ -91,8 +91,10 @@ public abstract class Z80TrainerProtocolBase extends BackgroundTaskProtokol {
 	
 	protected final int SAMPLING_RATE;
 
+	protected final ByteOrder BYTE_ORDER;
+	
 	/*
-	 * Structure of a complete file for upload
+	 * Common file structure
 	 */
 	protected static final int SILENCE_BLOCK		= 500;
 	
@@ -101,17 +103,6 @@ public abstract class Z80TrainerProtocolBase extends BackgroundTaskProtokol {
 	protected static final int MEASURE_0			= 1;		// bit
 	protected static final int MEASURE_1			= 16;		// bits
 	
-	protected static final int BLK_LEN				= 1;		// word
-	protected static final int BLK_LEN_CKS			= 1;		// byte
-	
-	protected static final int CKS_IDLE_TIME		= 64;		// bits
-	
-	// 						byte[] data				= n 		// bytes TX-frames
-	
-	protected static final int CK_SUM				= 1;		// byte
-	
-	
-	protected int programNbr;
 	protected boolean haveProgramNbr = false;
 	
 	protected int startAdr;
@@ -134,13 +125,15 @@ public abstract class Z80TrainerProtocolBase extends BackgroundTaskProtokol {
 		
 		NBR_STOP_BITS	= aZ80TrainerProtocolParameterDao.NBR_STOP_BITS;
 		
+		BYTE_ORDER		= aZ80TrainerProtocolParameterDao.BYTE_ORDER;
+		
 		checksumCalculator	= aZ80TrainerProtocolParameterDao.checksumCalculator;
 		
 		SilenceEncoder silenceEncoder = new SilenceEncoder(SAMPLING_RATE);
 		WaveCycleEncoder waveCycleEncoder = new WaveCycleEncoder(SAMPLING_RATE);
 		BitEncoder bitEncoder = new FskBitEncoder(F_LOW, F_HIGH, waveCycleEncoder);		
 
-		encoder = new Encoder(bitEncoder, ByteOrder.BIG_ENDIAN, BitOrder.LSB_MSB)
+		encoder = new Encoder(bitEncoder, BYTE_ORDER, BitOrder.LSB_MSB)
 			.withSilenceEncoder(silenceEncoder)
 			.withWaveCycleEncoder(waveCycleEncoder)
 			.withStartBits(NBR_START_BITS, START_BIT_VALUE)
@@ -190,13 +183,15 @@ public abstract class Z80TrainerProtocolBase extends BackgroundTaskProtokol {
 	 * @param programNbr 
 	 * The programNbr to set
 	 */
-	public void setProgramNbr(int aProgrammNbr) { 
-		
-		programNbr = aProgrammNbr;
-		haveProgramNbr = true;
-		
-	}
+	
+//	public void setProgramNbr(int aProgrammNbr) { 
+//		
+//		programNbr = aProgrammNbr;
+//		haveProgramNbr = true;
+//		
+//	}
 
+	
 	/**
 	 * Starts the translation of the given data buffer by compiling common parts.
 	 * 
@@ -282,44 +277,12 @@ public abstract class Z80TrainerProtocolBase extends BackgroundTaskProtokol {
 		encoder.encodeByteBuffer(aDataBuffer, true);
 		
 		aDataBuffer.rewind();
-		checksumCalculator.clear();
 		
 		for(int n = 0; n < aDataBuffer.limit(); n++) {
 			checksumCalculator.sumUp(aDataBuffer.get(n));			
 		} // rof
 		
-		int chkSum = checksumCalculator.getCheckSum();	
-		encoder.encodeByte((byte)chkSum, true);
-		
 	} //dataBlock()
-
-
-	protected void dataBlockLength(final ByteBuffer aDataBuffer) throws IllegalAccessException {
-		logger.trace("dataBlockLength(): aDataBuffer = {}", aDataBuffer);
-		
-		int bufferSize = aDataBuffer.limit();
-		
-		byte loByte = (byte)(bufferSize & 0x00FF);
-		byte hIbyte = (byte)((bufferSize >> 8) & 0x00FF);
-
-		checksumCalculator.clear();
-		checksumCalculator.sumUp(loByte);
-		checksumCalculator.sumUp(hIbyte);
-		
-		encoder.encodeWord(bufferSize, true);
-
-		byte chkSum = (byte)checksumCalculator.getCheckSum();
-		encoder.encodeByte(chkSum, true);
-	
-	} //dataBlockLength()
-
-
-	protected void idleTime() {
-		logger.trace("idleTime()");
-		
-		encoder.encodeBit((byte) 1, CKS_IDLE_TIME);
-		
-	} //idleTime()
 
 
 	protected void leadIn() {
@@ -330,14 +293,6 @@ public abstract class Z80TrainerProtocolBase extends BackgroundTaskProtokol {
 	} //leadIn()
 
 
-	protected void programNumber() {
-		logger.trace("programNumber()");
-		
-		encoder.encodeWord(programNbr, true);
-		
-	} //programNumber()
-	
-	
 	protected void silence() {
 		logger.trace("silence()");
 		
@@ -367,12 +322,18 @@ public abstract class Z80TrainerProtocolBase extends BackgroundTaskProtokol {
 	@Override
 	public String toString() {
 		
+//		return "Z80TrainerProtocolBase [F_LOW=" + F_LOW + ", F_HIGH=" + F_HIGH + ", NBR_STOP_BITS=" + NBR_STOP_BITS
+//				+ ", SAMPLING_RATE=" + SAMPLING_RATE + ", programNbr=" + programNbr + ", haveProgramNbr="
+//				+ haveProgramNbr + ", startAdr=" + startAdr + ", haveStartAdr=" + haveStartAdr + ", "
+//				+ super.toString()
+//				+ "]";
+		
 		return "Z80TrainerProtocolBase [F_LOW=" + F_LOW + ", F_HIGH=" + F_HIGH + ", NBR_STOP_BITS=" + NBR_STOP_BITS
-				+ ", SAMPLING_RATE=" + SAMPLING_RATE + ", programNbr=" + programNbr + ", haveProgramNbr="
+				+ ", SAMPLING_RATE=" + SAMPLING_RATE + ", haveProgramNbr="
 				+ haveProgramNbr + ", startAdr=" + startAdr + ", haveStartAdr=" + haveStartAdr + ", "
 				+ super.toString()
 				+ "]";
-		
+
 	}// toString()
 
 
@@ -383,6 +344,13 @@ public abstract class Z80TrainerProtocolBase extends BackgroundTaskProtokol {
 	 * The used audio format
 	 */
 	public FskAudioFormat getAudioFormat() { return new FskAudioFormat(SAMPLING_RATE); }
+
+
+	/**
+	 * @param programNumber
+	 */
+	public abstract void setProgramNbr(final int aProgramNumber);
+	public abstract void setProgramNbr(final String aProgramName);
 
 
 } // class

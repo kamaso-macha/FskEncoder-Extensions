@@ -32,6 +32,7 @@
 			<attribute name="maven.pomderived" value="true"/>
 		</attributes>
 	</classpathentry>
-	<classpathentry combineaccessrules="false" kind="src" path="/FskEncoder-Application"/>
+	<classpathentry kind="lib" path="extension/Dev-FskEncoder.jar" sourcepath="extension/Dev-FskEncoder-Sources.jar"/>
+	<classpathentry kind="lib" path="extension/Dev-FskEncoder-Sources.jar"/>
 	<classpathentry kind="output" path="target/classes"/>
 </classpath>
